@@ -1,7 +1,7 @@
 .PHONY: build test check package
 build:
 	mkdir -p dist
-	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags="-s -w" -o dist/snapdesk .
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags="-s -w" -o dist/snapd-panel .
 
 test:
 	go test ./...
@@ -13,4 +13,4 @@ check: test
 	node --test tests/*.test.cjs
 
 package: build
-	COPYFILE_DISABLE=1 tar -czf dist/snapdesk-linux-arm64.tar.gz dist/snapdesk scripts/install.sh deploy/systemd README.md docs/operations.md SECURITY.md
+	COPYFILE_DISABLE=1 tar --format=ustar -czf dist/snapd-panel-linux-arm64.tar.gz dist/snapd-panel scripts/install.sh deploy/systemd README.md docs/operations.md SECURITY.md

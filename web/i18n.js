@@ -1,9 +1,14 @@
 'use strict';
-const preference = 'snapdesk.language';
+const preference = 'snapd-panel.language';
 const labels = [];
 let language = 'en';
 try {
-  if (localStorage.getItem(preference) === 'zh-CN') language = 'zh-CN';
+  // Preserve the browser preference from releases before the rename.
+  const saved = localStorage.getItem(preference);
+  if (saved === 'zh-CN' || (saved == null && localStorage.getItem('snapdesk.language') === 'zh-CN')) {
+    language = 'zh-CN';
+    if (saved == null) localStorage.setItem(preference, language);
+  }
 } catch {
   /* Storage may be disabled in a private browser. */
 }
@@ -20,7 +25,7 @@ function registerLabels(update) {
 function translatePage() {
   document.documentElement.lang = language;
   if (document.body.classList.contains('locked'))
-    document.title = 'SnapDesk · ' + tr('Raspberry Pi console');
+    document.title = 'Snapd Panel · ' + tr('Raspberry Pi console');
   for (const el of document.querySelectorAll('[data-host]')) el.textContent = location.hostname;
   for (const el of document.querySelectorAll('[data-text]')) el.textContent = tr(el.dataset.text);
   for (const el of document.querySelectorAll('[data-placeholder]'))

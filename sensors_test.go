@@ -94,7 +94,7 @@ func TestSensorAPI(t *testing.T) {
 // Run explicitly on the device as the service account. Never open a listener
 // or consult the deployed password file.
 func TestDeviceReadings(t *testing.T) {
-	if os.Getenv("SNAPDESK_DEVICE_TEST") != "1" {
+	if os.Getenv("SNAPD_PANEL_DEVICE_TEST") != "1" {
 		t.Skip("device check")
 	}
 	m := new(monitor)

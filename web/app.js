@@ -199,7 +199,7 @@ async function request(op, p = {}) {
 }
 function chrome() {
   $('#title').textContent = pages[page];
-  document.title = pages[page] + ' · SnapDesk';
+  document.title = pages[page] + ' · Snapd Panel';
   $('#nav').innerHTML = Object.entries(pages)
     .map(
       ([k, v]) =>

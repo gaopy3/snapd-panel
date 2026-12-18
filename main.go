@@ -24,7 +24,7 @@ import (
 //go:embed web/*.html web/*.svg web/*.css web/*.js
 var assets embed.FS
 
-const cookieName = "__Host-snapdesk"
+const cookieName = "__Host-snapd-panel"
 const lifetime = 7 * 24 * time.Hour
 
 type Request struct {
@@ -91,7 +91,7 @@ func local(ctx context.Context, x Request) ([]byte, error) {
 	var out []byte
 	var err error
 	if x.Op == "apply" {
-		c, e := (&net.Dialer{}).DialContext(ctx, "unix", "/run/snapdesk-write.sock")
+		c, e := (&net.Dialer{}).DialContext(ctx, "unix", "/run/snapd-panel-write.sock")
 		if e != nil {
 			return nil, fmt.Errorf("Could not reach the local change service.")
 		}
@@ -295,7 +295,7 @@ func main() {
 	}
 	if len(os.Args) > 1 {
 		if len(os.Args) != 2 {
-			log.Fatal("Usage: snapdesk [passwd|write|check-network ADDRESS/PREFIX]")
+			log.Fatal("Usage: snapd-panel [passwd|write|check-network ADDRESS/PREFIX]")
 		}
 		switch os.Args[1] {
 		case "passwd":
@@ -314,7 +314,7 @@ func main() {
 		}
 	}
 	if os.Geteuid() == 0 {
-		log.Fatal("Run the web service as the dedicated snapdesk user.")
+		log.Fatal("Run the web service as the dedicated snapd-panel user.")
 	}
 	host, lan, err := network()
 	if err != nil {
@@ -329,5 +329,5 @@ func main() {
 	sensors.start()
 	s := http.Server{Handler: d.handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 65 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
 	s.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-	log.Fatal(s.ServeTLS(l, "/etc/snapdesk/server.crt", "/etc/snapdesk/key.pem"))
+	log.Fatal(s.ServeTLS(l, "/etc/snapd-panel/server.crt", "/etc/snapd-panel/key.pem"))
 }

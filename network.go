@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const networkPath = "/etc/snapdesk/network"
+const networkPath = "/etc/snapd-panel/network"
 const port = "8443"
 
 // The host part selects a single listening address. The prefix restricts

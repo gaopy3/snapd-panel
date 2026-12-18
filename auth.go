@@ -24,7 +24,7 @@ import (
 
 var errLength = errors.New("Choose a password with 8 to 128 characters.")
 
-const accountPath = "/etc/snapdesk/admin.json"
+const accountPath = "/etc/snapd-panel/admin.json"
 const adminName = "admin"
 const formatVersion = "argon2id-v19-m32768-t3-p1"
 
@@ -70,9 +70,9 @@ func createAccount(path string, password []byte, gid int) error {
 
 func passwd() error {
 	if os.Geteuid() != 0 || !term.IsTerminal(0) {
-		return errors.New("Run sudo /opt/snapdesk/snapdesk passwd in an interactive terminal on the device.")
+		return errors.New("Run sudo /opt/snapd-panel/snapd-panel passwd in an interactive terminal on the device.")
 	}
-	group, err := user.LookupGroup("snapdesk")
+	group, err := user.LookupGroup("snapd-panel")
 	if err != nil {
 		return err
 	}
@@ -80,7 +80,7 @@ func passwd() error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("SnapDesk admin password (independent of your Linux account)")
+	fmt.Println("Snapd Panel admin password (independent of your Linux account)")
 	fmt.Println("Enter 8 to 128 characters. Input is hidden.")
 	if _, err := os.Stat(accountPath); err == nil {
 		fmt.Println("Changing the password signs out all browsers.")
@@ -124,7 +124,7 @@ func passwd() error {
 	if host, _, err := network(); err == nil {
 		fmt.Printf("Sign in as admin at https://%s/\n", host)
 	}
-	if raw, err := os.ReadFile("/etc/snapdesk/server.crt"); err == nil {
+	if raw, err := os.ReadFile("/etc/snapd-panel/server.crt"); err == nil {
 		if block, _ := pem.Decode(raw); block != nil {
 			if cert, e := x509.ParseCertificate(block.Bytes); e == nil {
 				digest := sha256.Sum256(cert.Raw)

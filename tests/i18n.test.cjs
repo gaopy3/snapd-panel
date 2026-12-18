@@ -37,4 +37,11 @@ test('language selection defaults to English, toggles and persists', () => {
   assert.equal(ui.tr('third party text'), 'third party text');
   ui.switchLanguage();
   assert.equal(context().tr('Overview'), 'Overview');
+  store.clear();
+  store.set('snapdesk.language', 'zh-CN');
+  const upgraded = context();
+  assert.equal(upgraded.tr('Overview'), dictionary.Overview);
+  assert.equal(store.get('snapd-panel.language'), 'zh-CN');
+  upgraded.switchLanguage();
+  assert.equal(context().tr('Overview'), 'Overview');
 });

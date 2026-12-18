@@ -1,4 +1,4 @@
-module snapdesk
+module snapd-panel
 
 go 1.26.0
 

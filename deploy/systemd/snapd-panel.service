@@ -1,14 +1,14 @@
 [Unit]
-Description=SnapDesk web console
-Requires=snapdesk-write.socket
+Description=Snapd Panel web console
+Requires=snapd-panel-write.socket
 Wants=network-online.target snapd.socket
-After=network-online.target snapd.socket snapdesk-write.socket
+After=network-online.target snapd.socket snapd-panel-write.socket
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=/opt/snapdesk/snapdesk
-User=snapdesk
-Group=snapdesk
+ExecStart=/opt/snapd-panel/snapd-panel
+User=snapd-panel
+Group=snapd-panel
 Environment=GOMEMLIMIT=120MiB
 UMask=0077
 Restart=on-failure

@@ -1,9 +1,9 @@
 [Unit]
-Description=SnapDesk local change requests
+Description=Snapd Panel local change requests
 
 [Socket]
-ListenStream=/run/snapdesk-write.sock
-SocketUser=snapdesk
+ListenStream=/run/snapd-panel-write.sock
+SocketUser=snapd-panel
 SocketMode=0600
 Accept=yes
 MaxConnections=2

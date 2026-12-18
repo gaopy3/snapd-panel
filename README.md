@@ -1,8 +1,8 @@
-# SnapDesk
+# Snapd Panel
 
 Manage snaps on a Raspberry Pi from a browser on your local network. A single Go binary serves the web interface, reads CPU and storage metrics, and talks to the local snapd socket. The Pi keeps running the console when you close the browser.
 
-![SnapDesk desktop dashboard with CPU readings, installed snaps and recent changes](docs/dashboard.png)
+![Snapd Panel desktop dashboard with CPU readings, installed snaps and recent changes](docs/dashboard.png)
 
 *The [desktop](docs/dashboard.png) and [mobile](docs/mobile.png) screenshots use sample data.*
 
@@ -16,7 +16,7 @@ Manage snaps on a Raspberry Pi from a browser on your local network. A single Go
 
 ## Get started
 
-SnapDesk targets a Raspberry Pi running 64-bit Linux with systemd, OpenSSL 3, iproute2 and a working snapd installation. The tested device is a Raspberry Pi 4 Model B running a Debian 13 based system. Use a trusted private LAN and a stable IPv4 address.
+Snapd Panel targets a Raspberry Pi running 64-bit Linux with systemd, OpenSSL 3, iproute2 and a working snapd installation. The tested device is a Raspberry Pi 4 Model B running a Debian 13 based system. Use a trusted private LAN and a stable IPv4 address.
 
 ### 1. Build on the Pi or another computer
 
@@ -26,7 +26,7 @@ From the repository root, use Go 1.26 or newer and Make.
 make build
 ```
 
-This creates `dist/snapdesk` for Linux ARM64. The web assets are embedded. To build elsewhere and transfer a smaller installation bundle, see [Operations](docs/operations.md#build-on-another-computer).
+This creates `dist/snapd-panel` for Linux ARM64. The web assets are embedded. To build elsewhere and transfer a smaller installation bundle, see [Operations](docs/operations.md#build-on-another-computer).
 
 ### 2. Install on the Pi
 
@@ -36,12 +36,12 @@ systemctl is-active snapd.socket
 sudo bash scripts/install.sh 10.20.30.40/24
 ```
 
-Replace `10.20.30.40/24` with the **device address and prefix** from the first command. In this example, SnapDesk listens on `10.20.30.40:8443` and accepts clients on `10.20.30.0/24`. The installer creates a service account, generates a self-signed certificate on first use and enables the systemd services.
+Replace `10.20.30.40/24` with the **device address and prefix** from the first command. In this example, Snapd Panel listens on `10.20.30.40:8443` and accepts clients on `10.20.30.0/24`. The installer creates a service account, generates a self-signed certificate on first use and enables the systemd services.
 
 ### 3. Set the password and sign in
 
 ```sh
-sudo /opt/snapdesk/snapdesk passwd
+sudo /opt/snapd-panel/snapd-panel passwd
 ```
 
 Choose a unique password of **8 to 128 characters**. Open `https://10.20.30.40:8443/` with your own device address. Compare the certificate SHA-256 fingerprint shown by your browser with the one printed in the terminal before entering credentials. Stop if they differ.
@@ -54,10 +54,10 @@ Sign in as `admin`. There is no default password. Use the same terminal command 
 Browser on the LAN
      │ HTTPS
      ▼
-SnapDesk as a dedicated user ─── read requests ──► /run/snapd.socket
+Snapd Panel (unprivileged) ─── read requests ────► /run/snapd.socket
      │ confirmed change                                    ▲
      ▼                                                     │
-/run/snapdesk-write.sock ──► one-shot privileged helper ────┘
+/run/snapd-panel-write.sock ──► privileged helper ─────────┘
 ```
 
 The helper checks the action, target and current snap state before submitting a change. Installation also checks the channel, confinement and revision. Device readings use Linux sysfs and procfs. The server keeps the latest 60 samples in memory.
@@ -74,4 +74,4 @@ The helper checks the action, target and current snap state before submitting a 
 
 Read [Operations](docs/operations.md) for updates, backups and troubleshooting, [Security](SECURITY.md) for access boundaries, and [Contributing](CONTRIBUTING.md) for local checks.
 
-SnapDesk is an independent project. It is unaffiliated with Canonical and Raspberry Pi.
+Snapd Panel is an independent project. It is unaffiliated with Canonical and Raspberry Pi.

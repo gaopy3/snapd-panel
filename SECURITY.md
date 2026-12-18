@@ -1,10 +1,10 @@
 # Security
 
-SnapDesk is a single-administrator console for a trusted private network. Anyone who can sign in can request software installation, removal and service changes. Keep port 8443 off the public internet.
+Snapd Panel is a single-administrator console for a trusted private network. Anyone who can sign in can request software installation, removal and service changes. Keep port 8443 off the public internet.
 
 ## Access boundaries
 
-- The web service runs as the dedicated `snapdesk` user. It checks the client subnet, host and origin. State-changing browser requests use JSON over HTTPS.
+- The web service runs as the dedicated `snapd-panel` user. It checks the client subnet, host and origin. State-changing browser requests use JSON over HTTPS.
 - The `admin` account is independent of Linux accounts. Passwords are hashed with Argon2id and a random salt. Choose a long, unique password. The minimum is eight characters.
 - A source address is temporarily rate limited after six failures in a one-minute window. Session cookies use Secure, HttpOnly and SameSite Strict. Sessions expire after seven days at most.
 - Each confirmation belongs to a session and expires after two minutes. Removing an app also requires typing its name in the browser.

@@ -1,6 +1,6 @@
 # Build output, local test runs and archives
 /dist/
-/snapdesk
+/snapd-panel
 *.test
 *.out
 *.log

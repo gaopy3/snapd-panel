@@ -1,9 +1,9 @@
 [Unit]
-Description=SnapDesk validated change request
+Description=Snapd Panel validated change request
 After=snapd.socket
 
 [Service]
-ExecStart=/opt/snapdesk/snapdesk write
+ExecStart=/opt/snapd-panel/snapd-panel write
 StandardInput=socket
 StandardOutput=socket
 StandardError=journal
