@@ -1,12 +1,14 @@
-package main
+package sensors
 
 import (
+	"context"
 	"math"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -25,7 +27,7 @@ type monitor struct {
 	previous *counters
 }
 
-var sensors monitor
+var device monitor
 
 func readText(dir, file string) string {
 	b, err := os.ReadFile(filepath.Join(dir, file))
@@ -136,19 +138,70 @@ func (m *monitor) collect() {
 	}
 	m.history = append(m.history, s)
 }
-func (m *monitor) start() {
 
-	m.collect()
+// Start collects the first reading synchronously and samples until cancellation.
+func Start(ctx context.Context) {
+	device.collect()
 	go func() {
 		ticker := time.NewTicker(sampleInterval)
 		defer ticker.Stop()
-		for range ticker.C {
-			m.collect()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				device.collect()
+			}
 		}
 	}()
 }
+
 func (m *monitor) snapshot() []sample {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return append([]sample(nil), m.history...)
+}
+
+func Snapshot() []sample {
+	return device.snapshot()
+}
+
+// AddHardware fills in the device fields of the dashboard overview.
+func AddHardware(info map[string]any) error {
+	return device.addHardware(info)
+}
+
+func (m *monitor) addHardware(info map[string]any) error {
+	model, err := os.ReadFile("/proc/device-tree/model")
+	if err != nil {
+		return err
+	}
+	info["model"] = strings.TrimRight(string(model), "\x00")
+	info["host"], _ = os.Hostname()
+	raw, err := os.ReadFile("/proc/meminfo")
+	if err != nil {
+		return err
+	}
+	mem := map[string]uint64{}
+	for _, line := range strings.Split(string(raw), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 2 && (fields[0] == "MemAvailable:" || fields[0] == "MemTotal:") {
+			n, e := strconv.ParseUint(fields[1], 10, 64)
+			if e != nil {
+				return e
+			}
+			mem[fields[0]] = n * 1024
+		}
+	}
+	total := mem["MemTotal:"]
+	info["memory"] = []uint64{total - mem["MemAvailable:"], total}
+	var st syscall.Statfs_t
+	if err = syscall.Statfs("/", &st); err != nil {
+		return err
+	}
+	size := uint64(st.Bsize)
+	info["disk"] = []uint64{(st.Blocks - st.Bfree) * size, st.Blocks * size}
+	info["free"] = st.Bavail * size
+	info["sensors"] = m.snapshot()
+	return nil
 }

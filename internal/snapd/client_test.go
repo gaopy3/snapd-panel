@@ -1,4 +1,4 @@
-package main
+package snapd
 
 import (
 	"context"
@@ -88,7 +88,7 @@ func TestHelper(t *testing.T) {
 	confinement = "classic"
 	run(x, nil)
 	var out strings.Builder
-	runWrite(strings.NewReader("{\"op\":\"apply\",\"name\":\"core\",\"action\":\"remove\",\"rev\":\"1\"}\n"), &out)
+	RunWrite(strings.NewReader("{\"op\":\"apply\",\"name\":\"core\",\"action\":\"remove\",\"rev\":\"1\"}\n"), &out)
 	if !strings.Contains(out.String(), "Protected system snap") {
 		t.Fatal(out.String())
 	}

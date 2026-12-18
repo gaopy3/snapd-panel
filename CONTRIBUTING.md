@@ -11,7 +11,7 @@ make package
 The default tests run without a Pi. Go tests use temporary account files and mock snapd responses. Node tests cover translation keys and browser language preferences. The optional hardware check reads local Linux sensor files on a Raspberry Pi with a Go toolchain.
 
 ```sh
-SNAPD_PANEL_DEVICE_TEST=1 go test -run '^TestDeviceReadings$' -v
+SNAPD_PANEL_DEVICE_TEST=1 go test -run '^TestDeviceReadings$' -v ./internal/sensors
 ```
 
 ## Changes

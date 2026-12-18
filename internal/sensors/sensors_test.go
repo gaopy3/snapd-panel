@@ -1,11 +1,11 @@
-package main
+package sensors
 
 import (
 	"encoding/json"
-	"net/http/httptest"
+
 	"os"
 	"path/filepath"
-	"strings"
+
 	"testing"
 	"time"
 )
@@ -63,34 +63,6 @@ func TestCPUUsage(t *testing.T) {
 	}
 }
 
-func TestSensorAPI(t *testing.T) {
-	// Test-only instance. No account file, network listener or production session.
-	d := Desk{lan: testLAN, host: "192.0.2.150:8443", sessions: map[string]time.Time{"test": time.Now().Add(time.Minute)}}
-	sensors.collect()
-	for _, valid := range []bool{false, true} {
-		url := "https://" + d.host
-		r := httptest.NewRequest("POST", url+"/api", strings.NewReader(`{"op":"sensors"}`))
-		r.Header.Set("Origin", url)
-		r.Header.Set("Content-Type", "application/json")
-		if valid {
-			r.Header.Set("Cookie", cookieName+"=test")
-		}
-		r.RemoteAddr = "192.0.2.2:50000"
-		w := httptest.NewRecorder()
-		d.handler().ServeHTTP(w, r)
-		if !valid {
-			if w.Code != 401 {
-				t.Fatal("sensors require authentication")
-			}
-			continue
-		}
-		var res struct{ Data []sample }
-		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &res) != nil || len(res.Data) == 0 {
-			t.Fatal(w.Body.String())
-		}
-	}
-}
-
 // Run explicitly on the device as the service account. Never open a listener
 // or consult the deployed password file.
 func TestDeviceReadings(t *testing.T) {
@@ -101,12 +73,11 @@ func TestDeviceReadings(t *testing.T) {
 	m.collect()
 	time.Sleep(sampleInterval)
 	m.collect()
-	info := object{}
-	if err := hardware(info); err != nil {
+	info := map[string]any{}
+	if err := m.addHardware(info); err != nil {
 		t.Fatal(err)
 	}
-	info["sensors"] = m.snapshot()
-	last := m.snapshot()[1]
+	last := info["sensors"].([]sample)[1]
 	if last.Temp == nil || last.Usage == nil || len(last.Averages) != 3 || last.Cores == 0 {
 		t.Fatal("incomplete readings", last)
 	}

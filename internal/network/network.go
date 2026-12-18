@@ -1,4 +1,4 @@
-package main
+package network
 
 import (
 	"errors"
@@ -11,9 +11,9 @@ import (
 const networkPath = "/etc/snapd-panel/network"
 const port = "8443"
 
-// The host part selects a single listening address. The prefix restricts
+// Parse validates a private IPv4 host and its prefix. The host part selects a single listening address. The prefix restricts
 // clients to a private IPv4 subnet, independent of proxy headers.
-func parseNetwork(value string) (netip.Prefix, error) {
+func Parse(value string) (netip.Prefix, error) {
 	p, err := netip.ParsePrefix(strings.TrimSpace(value))
 	if err != nil || !p.Addr().Is4() || !p.Addr().IsPrivate() {
 		return netip.Prefix{}, errors.New("supply a private IPv4 host address with a prefix, e.g. 10.20.30.40/24")
@@ -33,12 +33,13 @@ func parseNetwork(value string) (netip.Prefix, error) {
 	return netip.Prefix{}, errors.New("use a host address on a private LAN with a valid client subnet")
 }
 
-func network() (string, netip.Prefix, error) {
+// Load returns the listening address and permitted client subnet.
+func Load() (string, netip.Prefix, error) {
 	raw, err := os.ReadFile(networkPath)
 	if err != nil {
 		return "", netip.Prefix{}, err
 	}
-	p, err := parseNetwork(string(raw))
+	p, err := Parse(string(raw))
 	if err != nil {
 		return "", netip.Prefix{}, err
 	}

@@ -1,7 +1,7 @@
 .PHONY: build test check package
 build:
 	mkdir -p dist
-	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags="-s -w" -o dist/snapd-panel .
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -buildvcs=false -trimpath -ldflags="-s -w" -o dist/snapd-panel ./cmd/snapd-panel
 
 test:
 	go test ./...

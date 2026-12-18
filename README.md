@@ -66,11 +66,15 @@ The helper checks the action, target and current snap state before submitting a 
 
 | Path | Purpose |
 | --- | --- |
-| `main.go`, `network.go`, `auth.go` | HTTPS, access control and sessions |
-| `snapd.go`, `sensors.go` | Snap operations and CPU sampling |
-| `web/` | Browser UI, translations and illustrations |
+| `cmd/snapd-panel/` | Entry point for the web service and local commands |
+| `internal/server/` | HTTPS, request handling and change confirmations |
+| `internal/auth/` | Admin credentials, sign-in limits and sessions |
+| `internal/network/` | Private LAN configuration and validation |
+| `internal/sensors/` | CPU sampling, memory, disk and device information |
+| `internal/snapd/` | Snap queries, change validation and privileged helper |
+| `web/` | Embedded browser UI, translations and illustrations |
 | `scripts/`, `deploy/systemd/` | Installer and service units |
-| `*_test.go`, `tests/` | Go and browser-language checks |
+| `internal/*/*_test.go`, `tests/` | Go package tests and browser tests |
 
 Read [Operations](docs/operations.md) for updates, backups and troubleshooting, [Security](SECURITY.md) for access boundaries, and [Contributing](CONTRIBUTING.md) for local checks.
 

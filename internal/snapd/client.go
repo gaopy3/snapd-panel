@@ -1,4 +1,4 @@
-package main
+package snapd
 
 import (
 	"bufio"
@@ -11,15 +11,15 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"snapd-panel/internal/sensors"
 )
 
 type object = map[string]any
@@ -103,41 +103,6 @@ func (s snapAPI) exact(ctx context.Context, name string) (object, error) {
 	return nil, errors.New("This snap is unavailable for the device architecture.")
 }
 
-func hardware(info object) error {
-	model, err := os.ReadFile("/proc/device-tree/model")
-	if err != nil {
-		return err
-	}
-	info["model"] = strings.TrimRight(string(model), "\x00")
-	info["host"], _ = os.Hostname()
-	raw, err := os.ReadFile("/proc/meminfo")
-	if err != nil {
-		return err
-	}
-	mem := map[string]uint64{}
-	for _, line := range strings.Split(string(raw), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) >= 2 && (fields[0] == "MemAvailable:" || fields[0] == "MemTotal:") {
-			n, e := strconv.ParseUint(fields[1], 10, 64)
-			if e != nil {
-				return e
-			}
-			mem[fields[0]] = n * 1024
-		}
-	}
-	total := mem["MemTotal:"]
-	info["memory"] = []uint64{total - mem["MemAvailable:"], total}
-	var st syscall.Statfs_t
-	if err = syscall.Statfs("/", &st); err != nil {
-		return err
-	}
-	size := uint64(st.Bsize)
-	info["disk"] = []uint64{(st.Blocks - st.Bfree) * size, st.Blocks * size}
-	info["free"] = st.Bavail * size
-	info["sensors"] = sensors.snapshot()
-	return nil
-}
-
 func (s snapAPI) overview(ctx context.Context) (any, error) {
 	var system object
 	if err := s.call(ctx, "system-info", nil, &system); err != nil {
@@ -147,7 +112,7 @@ func (s snapAPI) overview(ctx context.Context) (any, error) {
 	for _, k := range []string{"architecture", "confinement", "version", "refresh", "os-release"} {
 		info[k] = system[k]
 	}
-	if err := hardware(info); err != nil {
+	if err := sensors.AddHardware(info); err != nil {
 		return nil, err
 	}
 	changes, err := s.rows(ctx, "changes?select=all")
@@ -245,7 +210,7 @@ var letter = regexp.MustCompile("[a-z]")
 
 // This function runs in the socket-activated helper. Never trust the web process.
 func (s snapAPI) submit(ctx context.Context, x Request) (any, error) {
-	if x.Op != "apply" || !validAction(x) || !letter.MatchString(x.Name) {
+	if x.Op != "apply" || !x.ValidAction() || !letter.MatchString(x.Name) {
 		return nil, errors.New("Invalid change request.")
 	}
 	if protected.MatchString(x.Name) {
@@ -329,7 +294,8 @@ func response(value any, err error) []byte {
 	return out
 }
 
-func runWrite(in io.Reader, out io.Writer) {
+// RunWrite handles one request from the systemd change socket.
+func RunWrite(in io.Reader, out io.Writer) {
 	line, err := bufio.NewReader(io.LimitReader(in, 8193)).ReadBytes('\n')
 	var x Request
 	if err != nil || len(line) > 8192 || json.Unmarshal(line, &x) != nil {
