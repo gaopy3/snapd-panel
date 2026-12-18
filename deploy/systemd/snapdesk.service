@@ -1,0 +1,32 @@
+[Unit]
+Description=SnapDesk web console
+Requires=snapdesk-write.socket
+Wants=network-online.target snapd.socket
+After=network-online.target snapd.socket snapdesk-write.socket
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/opt/snapdesk/snapdesk
+User=snapdesk
+Group=snapdesk
+Environment=GOMEMLIMIT=120MiB
+UMask=0077
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictSUIDSGID=yes
+LockPersonality=yes
+TasksMax=64
+MemoryMax=192M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Install a trusted ARM64 build from the project root on a Raspberry Pi.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+die() { printf '%s\n' "$*" >&2; exit 1; }
+[[ $EUID == 0 ]] || die "Run this installer with sudo."
+[[ $(uname -m) == aarch64 ]] || die "This installer targets 64-bit ARM Linux."
+[[ -x dist/snapdesk ]] || die "Build dist/snapdesk with make build first."
+[[ -S /run/snapd.socket ]] || die "Start snapd.socket first."
+[[ $# -le 1 ]] || die "Usage: scripts/install.sh [ADDRESS/PREFIX]"
+network=${1:-}
+if [[ -z $network && -f /etc/snapdesk/network ]]; then
+  network=$(cat /etc/snapdesk/network)
+fi
+[[ -n $network ]] || die "Pass the device IPv4 address and LAN prefix, e.g. 10.20.30.40/24."
+address=$(dist/snapdesk check-network "$network")
+ip -o -4 address show | awk '{split($4,a,"/");print a[1]}' | grep -Fx "$address" >/dev/null \
+  || die "This device does not own the selected address."
+if ! id -u snapdesk >/dev/null 2>&1; then
+  useradd --system --user-group --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin snapdesk
+fi
+[[ $(id -u snapdesk) != 0 && $(id -gn snapdesk) == snapdesk && $(getent passwd snapdesk | cut -d: -f7) == /usr/sbin/nologin ]] \
+  || die "Expected a dedicated snapdesk system account with a matching group."
+install -d -o root -g root -m 755 /opt/snapdesk
+install -d -o root -g snapdesk -m 750 /etc/snapdesk
+key=/etc/snapdesk/key.pem
+cert=/etc/snapdesk/server.crt
+if [[ ! -e $key && ! -e $cert ]]; then
+  ( umask 077
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 365 -sha256 \
+      -keyout "$key" -out "$cert" -subj "/CN=$address" \
+      -addext "subjectAltName=IP:$address" -addext 'basicConstraints=critical,CA:FALSE' \
+      -addext 'extendedKeyUsage=serverAuth' -addext 'keyUsage=critical,digitalSignature'
+  )
+fi
+[[ -f $key && -f $cert ]] || die "Incomplete TLS key pair. See docs/operations.md."
+openssl x509 -in "$cert" -noout -checkip "$address" | grep -F 'does match certificate' >/dev/null \
+  || die "Certificate does not match the address. See docs/operations.md."
+openssl x509 -in "$cert" -noout -checkend 0 >/dev/null || die "Certificate expired."
+[[ $(openssl pkey -in "$key" -pubout) == "$(openssl x509 -in "$cert" -pubkey -noout)" ]] \
+  || die "The certificate and private key do not match."
+chown root:snapdesk "$key"
+chmod 640 "$key"
+chmod 644 "$cert"
+printf '%s\n' "$network" > /etc/snapdesk/network.new
+chown root:snapdesk /etc/snapdesk/network.new
+chmod 640 /etc/snapdesk/network.new
+mv -f /etc/snapdesk/network.new /etc/snapdesk/network
+install -m 755 dist/snapdesk /opt/snapdesk/snapdesk.new
+mv -f /opt/snapdesk/snapdesk.new /opt/snapdesk/snapdesk
+install -m 644 deploy/systemd/snapdesk.service deploy/systemd/snapdesk-write.socket \
+  deploy/systemd/snapdesk-write@.service /etc/systemd/system/
+systemctl daemon-reload
+systemd-analyze verify snapdesk.service snapdesk-write.socket snapdesk-write@.service
+systemctl enable snapdesk-write.socket snapdesk.service
+systemctl restart snapdesk-write.socket
+systemctl restart snapdesk.service
+systemctl is-active --quiet snapdesk-write.socket
+systemctl is-active --quiet snapdesk.service
+openssl x509 -in "$cert" -noout -fingerprint -sha256 -dates
+printf 'Open https://%s:8443/ after verifying the fingerprint.\n' "$address"
+if [[ ! -f /etc/snapdesk/admin.json ]]; then
+  echo "Set the initial admin password with sudo /opt/snapdesk/snapdesk passwd"
+fi

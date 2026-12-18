@@ -1,0 +1,35 @@
+# Build output, local test runs and archives
+/dist/
+/snapdesk
+*.test
+*.out
+*.log
+*.zip
+*.tar.gz
+node_modules/
+coverage/
+
+# Device-specific data
+.env
+.env.*
+admin.json
+network
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.pub
+*.sock
+*.session
+id_rsa*
+id_ed25519*
+*.img
+*.img.xz
+*.bak
+
+# Editors and OS metadata
+.DS_Store
+._*
+.idea/
+.vscode/
